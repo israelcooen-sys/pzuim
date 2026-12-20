@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f172a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="דיווח פצוע">
+<title>דיווח פצוע</title>
+<style>
+  :root{--bg:#0f172a;--card:#1e293b;--line:#334155;--txt:#f1f5f9;--mut:#94a3b8;--acc:#3b82f6;
+        --light:#16a34a;--mid:#f59e0b;--hard:#dc2626}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif;
+       padding:16px 16px calc(24px + env(safe-area-inset-bottom))}
+  .top{display:flex;align-items:center;gap:12px;margin:4px 0 16px}
+  .logo{width:58px;height:58px;background:#fff;border-radius:14px;display:grid;place-items:center;flex:none}
+  .logo svg{width:46px;height:46px}
+  h1{font-size:24px;margin:0}
+  .card{background:var(--card);border-radius:16px;padding:14px;margin-bottom:12px}
+  label.t{display:block;font-size:14px;color:var(--mut);margin-bottom:8px;font-weight:600}
+  input[type=text],input[type=number],textarea{width:100%;font-size:18px;padding:12px;border-radius:12px;
+       border:1px solid var(--line);background:#0b1222;color:var(--txt);font-family:inherit}
+  textarea{min-height:70px;resize:vertical}
+  input:focus,textarea:focus{outline:2px solid var(--acc);border-color:transparent}
+  .opts{display:flex;flex-wrap:wrap;gap:8px}
+  .opts input{display:none}
+  .opts label{flex:1 1 auto;min-width:30%;text-align:center;padding:12px 8px;border-radius:12px;border:1px solid var(--line);
+       font-size:17px;cursor:pointer;user-select:none;background:#0b1222}
+  .opts[data-name=region] label{min-width:45%}
+  .opts input:checked+label{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+  .status input[value="קל"]:checked+label{background:var(--light);border-color:var(--light)}
+  .status input[value="בינוני"]:checked+label{background:var(--mid);border-color:var(--mid);color:#111}
+  .status input[value="קשה"]:checked+label{background:var(--hard);border-color:var(--hard)}
+  .row2{display:grid;grid-template-columns:2fr 1fr;gap:10px}
+  .btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
+  button{font-size:18px;font-weight:700;padding:15px;border:0;border-radius:14px;cursor:pointer;font-family:inherit}
+  .wa{background:#22c55e;color:#04210f;grid-column:1/-1}
+  .copy{background:var(--acc);color:#fff}
+  .clear{background:#475569;color:#fff}
+  .err{color:#fca5a5;font-size:15px;min-height:20px;margin:6px 2px}
+  .toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:#f1f5f9;color:#0f172a;padding:10px 18px;
+       border-radius:999px;font-weight:700;opacity:0;transition:.25s;pointer-events:none}
+  .toast.on{opacity:1}
+  h2{font-size:17px;margin:22px 0 10px;color:var(--mut)}
+  .item{background:var(--card);border-radius:12px;padding:10px 12px;margin-bottom:8px;font-size:15px;line-height:1.5;
+       border-right:6px solid var(--line)}
+  .item.קל{border-right-color:var(--light)} .item.בינוני{border-right-color:var(--mid)} .item.קשה{border-right-color:var(--hard)}
+  .item .tm{color:var(--mut);font-size:13px}
+  .item .act{display:flex;gap:8px;margin-top:6px}
+  .item .act button{font-size:14px;padding:7px 12px;border-radius:9px;background:#334155;color:#fff}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="logo"><svg viewBox="0 0 100 100" aria-label="מגן דוד אדום"><polygon points="50,4 90,73 10,73" fill="none" stroke="#e30613" stroke-width="10" stroke-linejoin="miter"/><polygon points="50,96 10,27 90,27" fill="none" stroke="#e30613" stroke-width="10" stroke-linejoin="miter"/></svg></div>
+  <h1>דיווח פצוע</h1>
+</header>
+
+<form id="f" autocomplete="off">
+  <div class="card">
+    <div class="row2">
+      <div><label class="t" for="name">שם הפצוע</label><input type="text" id="name" name="name"></div>
+      <div><label class="t" for="age">גיל</label><input type="number" id="age" name="age" inputmode="numeric" min="0" max="120"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <label class="t">בית חולים</label>
+    <div class="opts" data-name="hospital"></div>
+  </div>
+
+  <div class="card">
+    <label class="t">מרחב</label>
+    <div class="opts" data-name="region"></div>
+  </div>
+
+  <div class="card">
+    <label class="t" for="code">קוד מבצעי</label>
+    <input type="text" id="code" name="code">
+  </div>
+
+  <div class="card">
+    <label class="t">סטטוס פצוע</label>
+    <div class="opts status" data-name="status"></div>
+  </div>
+
+  <div class="card">
+    <label class="t">אזרח / שוטר / חייל</label>
+    <div class="opts" data-name="kind"></div>
+  </div>
+
+  <div class="card">
+    <label class="t" for="injury">סוג הפציעה</label>
+    <textarea id="injury" name="injury"></textarea>
+  </div>
+
+  <div class="err" id="err"></div>
+  <div class="btns">
+    <button type="button" class="wa" id="wa">שליחה בוואטסאפ</button>
+    <button type="button" class="copy" id="copy">העתקה</button>
+    <button type="button" class="clear" id="clear">טופס חדש</button>
+  </div>
+</form>
+
+<h2>דיווחים אחרונים (נשמרים רק בטלפון הזה)</h2>
+<div id="list"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const OPTIONS = {
+  hospital: ["איכילוב","וולפסון","בלינסון"],
+  region:   ["אביב","ירקון","אשר","ירושלים"],
+  status:   ["קל","בינוני","קשה"],
+  kind:     ["אזרח","שוטר","חייל"]
+};
+document.querySelectorAll(".opts").forEach(box=>{
+  const n = box.dataset.name;
+  OPTIONS[n].forEach((v,i)=>{
+    const id = n+i;
+    box.insertAdjacentHTML("beforeend",
+      `<input type="radio" name="${n}" id="${id}" value="${v}"><label for="${id}">${v}</label>`);
+  });
+});
+
+const f = document.getElementById("f");
+const $ = id => document.getElementById(id);
+const val = n => (f.elements[n].value || "").trim();
+
+function read(){
+  return {name:val("name"),age:val("age"),hospital:val("hospital"),region:val("region"),
+          code:val("code"),status:val("status"),kind:val("kind"),injury:val("injury")};
+}
+function text(d){
+  return [
+    "*דיווח פצוע*",
+    "שם: "+(d.name||"-"),
+    "גיל: "+(d.age||"-"),
+    "בית חולים: "+(d.hospital||"-"),
+    "מרחב: "+(d.region||"-"),
+    "קוד מבצעי: "+(d.code||"-"),
+    "סטטוס: "+(d.status||"-"),
+    "סיווג: "+(d.kind||"-"),
+    "סוג פציעה: "+(d.injury||"-")
+  ].join("\n");
+}
+function check(d){
+  const miss=[];
+  if(!d.name) miss.push("שם");
+  if(!d.status) miss.push("סטטוס");
+  $("err").textContent = miss.length ? "חסר: "+miss.join(", ") : "";
+  return !miss.length;
+}
+function toast(m){const t=$("toast");t.textContent=m;t.classList.add("on");setTimeout(()=>t.classList.remove("on"),1600)}
+
+function save(d){
+  const all = JSON.parse(localStorage.getItem("pzuim")||"[]");
+  d.t = new Date().toLocaleString("he-IL",{hour:"2-digit",minute:"2-digit",day:"2-digit",month:"2-digit"});
+  all.unshift(d); localStorage.setItem("pzuim", JSON.stringify(all.slice(0,50))); render();
+}
+function render(){
+  const all = JSON.parse(localStorage.getItem("pzuim")||"[]");
+  $("list").innerHTML = all.map((d,i)=>`
+    <div class="item ${d.status}">
+      <div><b>${esc(d.name)}</b>${d.age?", "+esc(d.age):""} · ${esc(d.status)} · ${esc(d.kind)}</div>
+      <div>${esc(d.hospital)} · ${esc(d.region)}${d.code?" · קוד "+esc(d.code):""}</div>
+      ${d.injury?`<div>${esc(d.injury)}</div>`:""}
+      <div class="tm">${d.t}</div>
+      <div class="act"><button data-r="${i}">שליחה שוב</button><button data-d="${i}">מחיקה</button></div>
+    </div>`).join("") || '<div class="tm">אין עדיין דיווחים</div>';
+}
+function esc(s){return String(s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+
+$("wa").onclick = ()=>{
+  const d=read(); if(!check(d)) return;
+  save(d);
+  location.href = "https://wa.me/?text="+encodeURIComponent(text(d));
+};
+$("copy").onclick = async ()=>{
+  const d=read(); if(!check(d)) return;
+  try{ await navigator.clipboard.writeText(text(d)); }catch(e){
+    const ta=document.createElement("textarea");ta.value=text(d);document.body.appendChild(ta);ta.select();document.execCommand("copy");ta.remove();
+  }
+  save(d); toast("הועתק ✓");
+};
+$("clear").onclick = ()=>{ f.reset(); $("err").textContent=""; window.scrollTo({top:0,behavior:"smooth"}); };
+$("list").onclick = e=>{
+  const all = JSON.parse(localStorage.getItem("pzuim")||"[]");
+  if(e.target.dataset.r!==undefined){ location.href="https://wa.me/?text="+encodeURIComponent(text(all[e.target.dataset.r])); }
+  if(e.target.dataset.d!==undefined && confirm("למחוק את הדיווח?")){ all.splice(e.target.dataset.d,1); localStorage.setItem("pzuim",JSON.stringify(all)); render(); }
+};
+render();
+</script>
+</body>
+</html>
