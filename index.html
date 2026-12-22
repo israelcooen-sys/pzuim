@@ -39,6 +39,7 @@
   button{font-size:18px;font-weight:700;padding:15px;border:0;border-radius:14px;cursor:pointer;font-family:inherit}
   .wa{background:#22c55e;color:#04210f;grid-column:1/-1}
   .share{background:#0d9488;color:#fff;grid-column:1/-1}
+  .reset{width:100%;font-size:15px;padding:11px;background:transparent;color:#fca5a5;border:1px solid #7f1d1d}
   .copy{background:var(--acc);color:#fff}
   .clear{background:#475569;color:#fff}
   .err{color:#fca5a5;font-size:15px;min-height:20px;margin:6px 2px}
@@ -122,6 +123,7 @@
 
 <h2>סטטיסטיקה · סה״כ <span id="total">0</span> פצועים</h2>
 <div class="card" id="stats"></div>
+<button type="button" class="reset" id="reset">איפוס סטטיסטיקה (מוחק את כל הדיווחים)</button>
 
 <h2>דיווחים אחרונים (נשמרים רק בטלפון הזה)</h2>
 <div id="list"></div>
@@ -246,6 +248,13 @@ $("copy").onclick = async ()=>{
   save(d); toast("הועתק ✓");
 };
 $("clear").onclick = ()=>{ f.reset(); syncOther(); $("err").textContent=""; window.scrollTo({top:0,behavior:"smooth"}); };
+$("reset").onclick = ()=>{
+  const n = JSON.parse(localStorage.getItem("pzuim")||"[]").length;
+  if(!n){ toast("אין מה לאפס"); return; }
+  if(confirm("לאפס את הסטטיסטיקה?\nכל "+n+" הדיווחים יימחקו מהטלפון ואי אפשר לשחזר אותם.")){
+    localStorage.removeItem("pzuim"); render(); toast("אופס ✓");
+  }
+};
 $("list").onclick = e=>{
   const all = JSON.parse(localStorage.getItem("pzuim")||"[]");
   if(e.target.dataset.r!==undefined){ wa(text(all[e.target.dataset.r])); }
@@ -254,7 +263,7 @@ $("list").onclick = e=>{
 render();
 
 // עדכון אוטומטי: הטלפון שומר עותק ישן של הדף; בודקים אם יש גרסה חדשה וטוענים אותה
-const VERSION = "2026-12-22d";
+const VERSION = "2026-12-22e";
 async function checkUpdate(){
   try{
     const html = await (await fetch(location.pathname+"?v="+Date.now(), {cache:"no-store"})).text();
