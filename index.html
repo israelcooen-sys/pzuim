@@ -94,7 +94,7 @@
 
   <div class="card">
     <label class="t" for="code">קוד מבצעי</label>
-    <input type="text" id="code" name="code">
+    <input type="text" id="code" name="code" inputmode="numeric" pattern="[0-9]*" oninput="this.value=this.value.replace(/\D/g,'')">
   </div>
 
   <div class="card">
@@ -263,7 +263,7 @@ $("list").onclick = e=>{
 render();
 
 // עדכון אוטומטי: הטלפון שומר עותק ישן של הדף; בודקים אם יש גרסה חדשה וטוענים אותה
-const VERSION = "2026-12-22e";
+const VERSION = "2026-12-22f";
 async function checkUpdate(){
   try{
     const html = await (await fetch(location.pathname+"?v="+Date.now(), {cache:"no-store"})).text();
