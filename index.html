@@ -68,9 +68,10 @@
 <form id="f" autocomplete="off">
   <div class="card">
     <div class="row2">
-      <div><label class="t" for="name">שם הפצוע</label><input type="text" id="name" name="name"></div>
+      <div><label class="t" for="name">שם פרטי</label><input type="text" id="name" name="name"></div>
       <div><label class="t" for="age">גיל</label><input type="number" id="age" name="age" inputmode="numeric" min="0" max="120"></div>
     </div>
+    <div class="opts" data-name="gender" style="margin-top:10px"></div>
   </div>
 
   <div class="card">
@@ -126,6 +127,7 @@
 
 <script>
 const OPTIONS = {
+  gender:   ["זכר","נקבה"],
   hospital: ["איכילוב","וולפסון","בלינסון","שיבא"],
   region:   ["אביב","ירקון","אשר","ירושלים"],
   status:   ["קל","בינוני","קשה"],
@@ -146,7 +148,7 @@ const $ = id => document.getElementById(id);
 const val = n => (f.elements[n].value || "").trim();
 
 function read(){
-  return {name:val("name"),age:val("age"),hospital:val("hospital"),region:val("region"),
+  return {name:val("name"),gender:val("gender"),age:val("age"),hospital:val("hospital"),region:val("region"),
           code:val("code"),status:val("status"),kind:val("kind"),injury:val("injury"),
           evac:val("evac"),evacOther:val("evac")==="אחר"?val("evacOther"):""};
 }
@@ -156,7 +158,8 @@ f.addEventListener("change", syncOther);
 function text(d){
   return [
     "*דיווח פצוע*",
-    "שם: "+(d.name||"-"),
+    "שם פרטי: "+(d.name||"-"),
+    "מין: "+(d.gender||"-"),
     "גיל: "+(d.age||"-"),
     "פינוי: "+(evacText(d)||"-"),
     "בית חולים: "+(d.hospital||"-"),
@@ -169,7 +172,7 @@ function text(d){
 }
 function check(d){
   const miss=[];
-  if(!d.name) miss.push("שם");
+  if(!d.name) miss.push("שם פרטי");
   if(!d.status) miss.push("סטטוס");
   $("err").textContent = miss.length ? "חסר: "+miss.join(", ") : "";
   return !miss.length;
@@ -183,7 +186,7 @@ function save(d){
   d.t = new Date().toLocaleString("he-IL",{hour:"2-digit",minute:"2-digit",day:"2-digit",month:"2-digit"});
   all.unshift(d); localStorage.setItem("pzuim", JSON.stringify(all)); render();
 }
-const STATS = [["status","סטטוס"],["kind","אזרח / שוטר / חייל"],["evac","מי פינה"]];
+const STATS = [["status","סטטוס"],["gender","זכר / נקבה"],["kind","אזרח / שוטר / חייל"],["evac","מי פינה"]];
 function renderStats(all){
   $("total").textContent = all.length;
   $("stats").innerHTML = STATS.map(([n,title])=>{
@@ -199,7 +202,7 @@ function render(){
   renderStats(all);
   $("list").innerHTML = all.slice(0,50).map((d,i)=>`
     <div class="item ${d.status}">
-      <div><b>${esc(d.name)}</b>${d.age?", "+esc(d.age):""} · ${esc(d.status)} · ${esc(d.kind)}</div>
+      <div><b>${esc(d.name)}</b>${d.gender?" ("+esc(d.gender)+")":""}${d.age?", "+esc(d.age):""} · ${esc(d.status)} · ${esc(d.kind)}</div>
       <div>${esc(d.hospital)} · ${esc(d.region)}${d.code?" · קוד "+esc(d.code):""}</div>
       ${d.evac?`<div>פינוי: ${esc(evacText(d))}</div>`:""}
       ${d.injury?`<div>${esc(d.injury)}</div>`:""}
