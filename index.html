@@ -44,6 +44,13 @@
        border-radius:999px;font-weight:700;opacity:0;transition:.25s;pointer-events:none}
   .toast.on{opacity:1}
   h2{font-size:17px;margin:22px 0 10px;color:var(--mut)}
+  .st-t{font-size:14px;color:var(--mut);font-weight:600;margin:12px 0 6px}
+  .st-t:first-child{margin-top:0}
+  .st{display:flex;gap:8px}
+  .st div{flex:1 1 0;min-width:0;text-align:center;background:#0b1222;border-radius:12px;padding:8px 4px;font-size:14px;
+       border-bottom:4px solid var(--line)}
+  .st b{display:block;font-size:26px;line-height:1.2}
+  .st .קל{border-color:var(--light)} .st .בינוני{border-color:var(--mid)} .st .קשה{border-color:var(--hard)}
   .item{background:var(--card);border-radius:12px;padding:10px 12px;margin-bottom:8px;font-size:15px;line-height:1.5;
        border-right:6px solid var(--line)}
   .item.קל{border-right-color:var(--light)} .item.בינוני{border-right-color:var(--mid)} .item.קשה{border-right-color:var(--hard)}
@@ -64,6 +71,12 @@
       <div><label class="t" for="name">שם הפצוע</label><input type="text" id="name" name="name"></div>
       <div><label class="t" for="age">גיל</label><input type="number" id="age" name="age" inputmode="numeric" min="0" max="120"></div>
     </div>
+  </div>
+
+  <div class="card">
+    <label class="t">מי פינה</label>
+    <div class="opts" data-name="evac"></div>
+    <input type="text" id="evacOther" name="evacOther" placeholder="מי פינה? (לא חובה)" aria-label="מי פינה, פירוט" hidden style="margin-top:8px">
   </div>
 
   <div class="card">
@@ -104,6 +117,9 @@
   </div>
 </form>
 
+<h2>סטטיסטיקה · סה״כ <span id="total">0</span> פצועים</h2>
+<div class="card" id="stats"></div>
+
 <h2>דיווחים אחרונים (נשמרים רק בטלפון הזה)</h2>
 <div id="list"></div>
 <div class="toast" id="toast"></div>
@@ -113,7 +129,8 @@ const OPTIONS = {
   hospital: ["איכילוב","וולפסון","בלינסון","שיבא"],
   region:   ["אביב","ירקון","אשר","ירושלים"],
   status:   ["קל","בינוני","קשה"],
-  kind:     ["אזרח","שוטר","חייל"]
+  kind:     ["אזרח","שוטר","חייל"],
+  evac:     ["מד״א","איחוד הצלה","אחר"]
 };
 document.querySelectorAll(".opts").forEach(box=>{
   const n = box.dataset.name;
@@ -130,13 +147,18 @@ const val = n => (f.elements[n].value || "").trim();
 
 function read(){
   return {name:val("name"),age:val("age"),hospital:val("hospital"),region:val("region"),
-          code:val("code"),status:val("status"),kind:val("kind"),injury:val("injury")};
+          code:val("code"),status:val("status"),kind:val("kind"),injury:val("injury"),
+          evac:val("evac"),evacOther:val("evac")==="אחר"?val("evacOther"):""};
 }
+function evacText(d){ return d.evac ? d.evac+(d.evacOther?" ("+d.evacOther+")":"") : ""; }
+function syncOther(){ $("evacOther").hidden = val("evac")!=="אחר"; }
+f.addEventListener("change", syncOther);
 function text(d){
   return [
     "*דיווח פצוע*",
     "שם: "+(d.name||"-"),
     "גיל: "+(d.age||"-"),
+    "פינוי: "+(evacText(d)||"-"),
     "בית חולים: "+(d.hospital||"-"),
     "מרחב: "+(d.region||"-"),
     "קוד מבצעי: "+(d.code||"-"),
@@ -156,15 +178,30 @@ function toast(m){const t=$("toast");t.textContent=m;t.classList.add("on");setTi
 
 function save(d){
   const all = JSON.parse(localStorage.getItem("pzuim")||"[]");
+  // אותו דיווח בדיוק (העתקה ואז וואטסאפ) נספר פעם אחת
+  if(all[0] && text(all[0])===text(d)) return;
   d.t = new Date().toLocaleString("he-IL",{hour:"2-digit",minute:"2-digit",day:"2-digit",month:"2-digit"});
-  all.unshift(d); localStorage.setItem("pzuim", JSON.stringify(all.slice(0,50))); render();
+  all.unshift(d); localStorage.setItem("pzuim", JSON.stringify(all)); render();
+}
+const STATS = [["status","סטטוס"],["kind","אזרח / שוטר / חייל"],["evac","מי פינה"]];
+function renderStats(all){
+  $("total").textContent = all.length;
+  $("stats").innerHTML = STATS.map(([n,title])=>{
+    const cells = OPTIONS[n].map(v=>[v, all.filter(d=>d[n]===v).length]);
+    const none = all.filter(d=>!d[n]).length;
+    if(none) cells.push(["לא צוין", none]);
+    return `<div class="st-t">${title}</div><div class="st">`+
+      cells.map(([v,c])=>`<div class="${v}"><b>${c}</b>${v}</div>`).join("")+`</div>`;
+  }).join("");
 }
 function render(){
   const all = JSON.parse(localStorage.getItem("pzuim")||"[]");
-  $("list").innerHTML = all.map((d,i)=>`
+  renderStats(all);
+  $("list").innerHTML = all.slice(0,50).map((d,i)=>`
     <div class="item ${d.status}">
       <div><b>${esc(d.name)}</b>${d.age?", "+esc(d.age):""} · ${esc(d.status)} · ${esc(d.kind)}</div>
       <div>${esc(d.hospital)} · ${esc(d.region)}${d.code?" · קוד "+esc(d.code):""}</div>
+      ${d.evac?`<div>פינוי: ${esc(evacText(d))}</div>`:""}
       ${d.injury?`<div>${esc(d.injury)}</div>`:""}
       <div class="tm">${d.t}</div>
       <div class="act"><button data-r="${i}">שליחה שוב</button><button data-d="${i}">מחיקה</button></div>
@@ -184,7 +221,7 @@ $("copy").onclick = async ()=>{
   }
   save(d); toast("הועתק ✓");
 };
-$("clear").onclick = ()=>{ f.reset(); $("err").textContent=""; window.scrollTo({top:0,behavior:"smooth"}); };
+$("clear").onclick = ()=>{ f.reset(); syncOther(); $("err").textContent=""; window.scrollTo({top:0,behavior:"smooth"}); };
 $("list").onclick = e=>{
   const all = JSON.parse(localStorage.getItem("pzuim")||"[]");
   if(e.target.dataset.r!==undefined){ location.href="https://wa.me/?text="+encodeURIComponent(text(all[e.target.dataset.r])); }
