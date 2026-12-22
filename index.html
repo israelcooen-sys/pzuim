@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0f172a">
+<meta http-equiv="Cache-Control" content="no-cache">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="דיווח פצוע">
@@ -237,6 +238,21 @@ $("list").onclick = e=>{
   if(e.target.dataset.d!==undefined && confirm("למחוק את הדיווח?")){ all.splice(e.target.dataset.d,1); localStorage.setItem("pzuim",JSON.stringify(all)); render(); }
 };
 render();
+
+// עדכון אוטומטי: הטלפון שומר עותק ישן של הדף; בודקים אם יש גרסה חדשה וטוענים אותה
+const VERSION = "2026-12-22b";
+async function checkUpdate(){
+  try{
+    const html = await (await fetch(location.pathname+"?v="+Date.now(), {cache:"no-store"})).text();
+    const m = html.match(/const VERSION = "([^"]+)"/);
+    if(m && m[1]!==VERSION && sessionStorage.getItem("pz_reload")!==m[1]){
+      sessionStorage.setItem("pz_reload", m[1]);
+      location.replace(location.pathname+"?v="+encodeURIComponent(m[1]));
+    }
+  }catch(e){}
+}
+checkUpdate();
+document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) checkUpdate(); });
 </script>
 </body>
 </html>
