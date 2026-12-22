@@ -128,7 +128,7 @@
 const OPTIONS = {
   gender:   ["זכר","נקבה"],
   hospital: ["איכילוב","וולפסון","בלינסון","שיבא"],
-  region:   ["אביב","ירקון","אשר","ירושלים"],
+  region:   ["דן","ירקון","אשר","ירושלים"],
   status:   ["קל","בינוני","קשה"],
   kind:     ["אזרח","שוטר","חייל"],
   evac:     ["מד״א","איחוד הצלה","אחר"]
@@ -197,7 +197,10 @@ function renderStats(all){
 // אנונימי: מוחק שמות שנשמרו בגרסה קודמת
 (function(){
   const all = JSON.parse(localStorage.getItem("pzuim")||"[]");
-  if(all.some(d=>"name" in d)){ all.forEach(d=>delete d.name); localStorage.setItem("pzuim", JSON.stringify(all)); }
+  if(all.some(d=>"name" in d || d.region==="אביב")){
+    all.forEach(d=>{ delete d.name; if(d.region==="אביב") d.region="דן"; });   // מרחב אביב נקרא עכשיו דן
+    localStorage.setItem("pzuim", JSON.stringify(all));
+  }
 })();
 function render(){
   const all = JSON.parse(localStorage.getItem("pzuim")||"[]");
