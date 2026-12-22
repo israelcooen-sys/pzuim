@@ -38,6 +38,7 @@
   .btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
   button{font-size:18px;font-weight:700;padding:15px;border:0;border-radius:14px;cursor:pointer;font-family:inherit}
   .wa{background:#22c55e;color:#04210f;grid-column:1/-1}
+  .share{background:#0d9488;color:#fff;grid-column:1/-1}
   .copy{background:var(--acc);color:#fff}
   .clear{background:#475569;color:#fff}
   .err{color:#fca5a5;font-size:15px;min-height:20px;margin:6px 2px}
@@ -112,7 +113,8 @@
 
   <div class="err" id="err"></div>
   <div class="btns">
-    <button type="button" class="wa" id="wa">שליחה לקבוצה</button>
+    <button type="button" class="wa" id="wa">שליחה בוואטסאפ</button>
+    <button type="button" class="share" id="share">שליחה לקבוצה (שיתוף)</button>
     <button type="button" class="copy" id="copy">העתקה</button>
     <button type="button" class="clear" id="clear">טופס חדש</button>
   </div>
@@ -220,17 +222,21 @@ function render(){
 function esc(s){return String(s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
 
 // שליחה דרך חלון השיתוף של הטלפון: קבוצת הוואטסאפ הקבועה מופיעה שם כאייקון ישיר
-async function send(msg){
+const wa = msg => { location.href = "https://wa.me/?text="+encodeURIComponent(msg); };
+async function share(msg){
   if(navigator.share){
     try{ await navigator.share({text:msg}); return; }
     catch(e){ if(e.name==="AbortError") return; }
   }
-  location.href = "https://wa.me/?text="+encodeURIComponent(msg);
+  wa(msg);
 }
 $("wa").onclick = ()=>{
   const d=read(); if(!check(d)) return;
-  save(d);
-  send(text(d));
+  save(d); wa(text(d));
+};
+$("share").onclick = ()=>{
+  const d=read(); if(!check(d)) return;
+  save(d); share(text(d));
 };
 $("copy").onclick = async ()=>{
   const d=read(); if(!check(d)) return;
@@ -242,13 +248,13 @@ $("copy").onclick = async ()=>{
 $("clear").onclick = ()=>{ f.reset(); syncOther(); $("err").textContent=""; window.scrollTo({top:0,behavior:"smooth"}); };
 $("list").onclick = e=>{
   const all = JSON.parse(localStorage.getItem("pzuim")||"[]");
-  if(e.target.dataset.r!==undefined){ send(text(all[e.target.dataset.r])); }
+  if(e.target.dataset.r!==undefined){ wa(text(all[e.target.dataset.r])); }
   if(e.target.dataset.d!==undefined && confirm("למחוק את הדיווח?")){ all.splice(e.target.dataset.d,1); localStorage.setItem("pzuim",JSON.stringify(all)); render(); }
 };
 render();
 
 // עדכון אוטומטי: הטלפון שומר עותק ישן של הדף; בודקים אם יש גרסה חדשה וטוענים אותה
-const VERSION = "2026-12-22c";
+const VERSION = "2026-12-22d";
 async function checkUpdate(){
   try{
     const html = await (await fetch(location.pathname+"?v="+Date.now(), {cache:"no-store"})).text();
