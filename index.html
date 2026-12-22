@@ -112,7 +112,7 @@
 
   <div class="err" id="err"></div>
   <div class="btns">
-    <button type="button" class="wa" id="wa">שליחה בוואטסאפ</button>
+    <button type="button" class="wa" id="wa">שליחה לקבוצה</button>
     <button type="button" class="copy" id="copy">העתקה</button>
     <button type="button" class="clear" id="clear">טופס חדש</button>
   </div>
@@ -219,10 +219,18 @@ function render(){
 }
 function esc(s){return String(s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
 
+// שליחה דרך חלון השיתוף של הטלפון: קבוצת הוואטסאפ הקבועה מופיעה שם כאייקון ישיר
+async function send(msg){
+  if(navigator.share){
+    try{ await navigator.share({text:msg}); return; }
+    catch(e){ if(e.name==="AbortError") return; }
+  }
+  location.href = "https://wa.me/?text="+encodeURIComponent(msg);
+}
 $("wa").onclick = ()=>{
   const d=read(); if(!check(d)) return;
   save(d);
-  location.href = "https://wa.me/?text="+encodeURIComponent(text(d));
+  send(text(d));
 };
 $("copy").onclick = async ()=>{
   const d=read(); if(!check(d)) return;
@@ -234,13 +242,13 @@ $("copy").onclick = async ()=>{
 $("clear").onclick = ()=>{ f.reset(); syncOther(); $("err").textContent=""; window.scrollTo({top:0,behavior:"smooth"}); };
 $("list").onclick = e=>{
   const all = JSON.parse(localStorage.getItem("pzuim")||"[]");
-  if(e.target.dataset.r!==undefined){ location.href="https://wa.me/?text="+encodeURIComponent(text(all[e.target.dataset.r])); }
+  if(e.target.dataset.r!==undefined){ send(text(all[e.target.dataset.r])); }
   if(e.target.dataset.d!==undefined && confirm("למחוק את הדיווח?")){ all.splice(e.target.dataset.d,1); localStorage.setItem("pzuim",JSON.stringify(all)); render(); }
 };
 render();
 
 // עדכון אוטומטי: הטלפון שומר עותק ישן של הדף; בודקים אם יש גרסה חדשה וטוענים אותה
-const VERSION = "2026-12-22b";
+const VERSION = "2026-12-22c";
 async function checkUpdate(){
   try{
     const html = await (await fetch(location.pathname+"?v="+Date.now(), {cache:"no-store"})).text();
